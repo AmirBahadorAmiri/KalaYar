@@ -1,4 +1,8 @@
 <p align="center">
+  🌍 Read in English: <a href="README.md"><b>English</b></a>
+</p>
+
+<p align="center">
   <img src="app/src/main/res/drawable/ic_launcher.webp" width="400" title="KalaYar Logo">
 </p>
 
@@ -76,12 +80,16 @@ git clone https://github.com/your-username/KalaYar.git
 ---
 
 ## 📸 اسکرین‌شات‌ها
-*(در این بخش می‌توانید تصاویر محیط برنامه را قرار دهید)*
 
+تصاویر زیر از طرح‌های فروشگاهی اپلیکیشن هستند که در **Adobe XD** طراحی شده‌اند. کل رابط کاربری اپ **فارسی و کاملاً راست‌به‌چپ (RTL)** است.
 
-<img width="338" height="600" alt="2fd567d7-14bf-46aa-b953-36e47538f52e" src="https://github.com/user-attachments/assets/3adf2df9-ed6c-41c8-a584-fd5bffab9732" />
-<img width="338" height="600" alt="46d14151-ce43-4f28-8763-98fc79b99aff" src="https://github.com/user-attachments/assets/f14c2a38-50e1-4c3d-b353-bc69b6cecad4" />
-<img width="1672" height="941" alt="UI mockup for Persian inventory app" src="https://github.com/user-attachments/assets/b483bc5d-c7a9-479a-9c65-35fd444a8479" />
+| 🚀 صفحه شروع | 🏠 خانه | 📊 گزارش‌ها | 📦 کالاها |
+|:---:|:---:|:---:|:---:|
+| <img width="220" height="391" alt="صفحه شروع با لوگو و شعار کالایار" src="adobe%20xd/store_screen/screen0.png" /> | <img width="220" height="391" alt="داشبورد خانه با میان‌برهای دسترسی سریع و قیمت زنده طلا و سکه" src="adobe%20xd/store_screen/screen1.png" /> | <img width="220" height="391" alt="صفحه گزارش‌ها با ارزش کل موجودی، آمار کالاها و گزارش فروش" src="adobe%20xd/store_screen/screen6.png" /> | <img width="220" height="391" alt="لیست کالاها به همراه قیمت‌ها به تومان" src="adobe%20xd/store_screen/screen4.png" /> |
+
+| 💳 تراکنش‌ها | 🧾 تراکنش جدید | 👥 مشتریان | ⚙️ پروفایل |
+|:---:|:---:|:---:|:---:|
+| <img width="220" height="391" alt="لیست تراکنش‌ها به همراه تیتر و تاریخ و ساعت" src="adobe%20xd/store_screen/screen5.png" /> | <img width="220" height="391" alt="فرم ثبت تراکنش جدید برای مشتری با اقلام فاکتور و مبلغ نهایی" src="adobe%20xd/store_screen/screen7.png" /> | <img width="220" height="391" alt="لیست مشتریان با دکمه تماس و پیام" src="adobe%20xd/store_screen/screen2.png" /> | <img width="220" height="391" alt="پروفایل با اطلاعات فروشگاه، رمز عبور و کلید تم تاریک" src="adobe%20xd/store_screen/screen3.png" /> |
 
 ---
 

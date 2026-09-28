@@ -80,12 +80,16 @@ git clone https://github.com/your-username/KalaYar.git
 ---
 
 ## 📸 Screenshots
-*(Here you can place app screenshots)*
 
+The store screens below are designed in Adobe XD. The whole app UI is **Persian and fully right-to-left (RTL)**.
 
-<img width="338" height="600" alt="2fd567d7-14bf-46aa-b953-36e47538f52e" src="https://github.com/user-attachments/assets/3adf2df9-ed6c-41c8-a584-fd5bffab9732" />
-<img width="338" height="600" alt="46d14151-ce43-4f28-8763-98fc79b99aff" src="https://github.com/user-attachments/assets/f14c2a38-50e1-4c3d-b353-bc69b6cecad4" />
-<img width="1672" height="941" alt="UI mockup for Persian inventory app" src="https://github.com/user-attachments/assets/b483bc5d-c7a9-479a-9c65-35fd444a8479" />
+| 🚀 Splash | 🏠 Home | 📊 Reports | 📦 Products |
+|:---:|:---:|:---:|:---:|
+| <img width="220" height="391" alt="Splash screen with the KalaYar logo and tagline" src="adobe%20xd/store_screen/screen0.png" /> | <img width="220" height="391" alt="Home dashboard with quick action tiles and live gold prices" src="adobe%20xd/store_screen/screen1.png" /> | <img width="220" height="391" alt="Reports screen with total inventory value, product stats and sales report" src="adobe%20xd/store_screen/screen6.png" /> | <img width="220" height="391" alt="Product list with prices in Toman" src="adobe%20xd/store_screen/screen4.png" /> |
+
+| 💳 Transactions | 🧾 New transaction | 👥 Customers | ⚙️ Profile |
+|:---:|:---:|:---:|:---:|
+| <img width="220" height="391" alt="Transaction history with title and date columns" src="adobe%20xd/store_screen/screen5.png" /> | <img width="220" height="391" alt="New transaction sheet for a customer with item rows and final total" src="adobe%20xd/store_screen/screen7.png" /> | <img width="220" height="391" alt="Customer list with call and message actions" src="adobe%20xd/store_screen/screen2.png" /> | <img width="220" height="391" alt="Profile with store information, app password and dark mode toggle" src="adobe%20xd/store_screen/screen3.png" /> |
 
 ---
 
