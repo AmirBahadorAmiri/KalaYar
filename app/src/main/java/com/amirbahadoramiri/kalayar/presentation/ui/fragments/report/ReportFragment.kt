@@ -12,7 +12,7 @@ import com.amirbahadoramiri.kalayar.domain.models.ReportData
 import com.amirbahadoramiri.kalayar.domain.models.Store
 import com.amirbahadoramiri.kalayar.presentation.base.BaseFragment
 import com.amirbahadoramiri.kalayar.tools.PDFUtils
-import com.amirbahadoramiri.kalayar.tools.text_utils.TextUtils
+import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 
 class ReportFragment : BaseFragment() {
 
@@ -63,7 +63,7 @@ class ReportFragment : BaseFragment() {
 
     private fun updateUI(data: ReportData) {
         // Inventory
-        binding.totalValue.text = "${TextUtils.numberFormat(data.totalInventoryValue)} ${getString(R.string.toman)}"
+        binding.totalValue.text = "${NumberUtils.numberFormat(data.totalInventoryValue)} ${getString(R.string.toman)}"
         
         binding.rowTotalItems.rowTitle.text = getString(R.string.total_products_count)
         binding.rowTotalItems.rowValue.text = data.totalProductsCount.toString()
@@ -110,7 +110,7 @@ class ReportFragment : BaseFragment() {
     }
 
     private fun formatPrice(value: Long): String {
-        return "${TextUtils.numberFormat(value)} ${getString(R.string.toman)}"
+        return "${NumberUtils.numberFormat(value)} ${getString(R.string.toman)}"
     }
 
     private fun customOnBackPressed() {

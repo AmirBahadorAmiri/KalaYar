@@ -1,9 +1,10 @@
-package com.amirbahadoramiri.kalayar.tools.text_utils
+package com.amirbahadoramiri.kalayar.tools.number_utils
 
+import java.text.DecimalFormat
 import java.text.NumberFormat
 import java.util.Locale
 
-class TextUtils {
+class NumberUtils {
 
     companion object {
 
@@ -17,8 +18,11 @@ class TextUtils {
         }
 
         fun numberFormat(value: Long): String {
-//            return DecimalFormat("#,###").format(value)
             return NumberFormat.getNumberInstance(Locale.US).format(value)
+        }
+
+        fun decimalFormat(value: Long): String {
+            return DecimalFormat("#,###").format(value)
         }
 
     }

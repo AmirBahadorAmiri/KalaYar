@@ -18,7 +18,7 @@ import com.amirbahadoramiri.kalayar.databinding.ProductFragmentAddBottomSheetBin
 import com.amirbahadoramiri.kalayar.databinding.ProductFragmentBinding
 import com.amirbahadoramiri.kalayar.domain.models.Product
 import com.amirbahadoramiri.kalayar.presentation.base.BaseFragment
-import com.amirbahadoramiri.kalayar.tools.text_utils.TextUtils
+import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -240,7 +240,7 @@ class ProductFragment : BaseFragment(), ProductEventListener {
                 val text = s.toString().replace(",", "")
                 if (text.isEmpty() || text.length > maxLength || isProgrammaticChange) return
                 isProgrammaticChange = true
-                val formatted = TextUtils.numberFormat(text)
+                val formatted = NumberUtils.numberFormat(text)
                 editText.setText(formatted)
                 editText.setSelection(formatted.length)
                 isProgrammaticChange = false

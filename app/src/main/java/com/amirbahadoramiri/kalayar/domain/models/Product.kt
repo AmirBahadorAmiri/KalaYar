@@ -3,7 +3,7 @@ package com.amirbahadoramiri.kalayar.domain.models
 import androidx.room.Entity
 import androidx.room.Ignore
 import androidx.room.PrimaryKey
-import com.amirbahadoramiri.kalayar.tools.text_utils.TextUtils
+import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 
 @Entity(tableName = "product")
 data class Product(
@@ -25,7 +25,7 @@ data class Product(
 
     @Ignore
     fun formatMoney(): String {
-        return TextUtils.numberFormat(product_price)
+        return NumberUtils.numberFormat(product_price)
     }
 
     @Ignore

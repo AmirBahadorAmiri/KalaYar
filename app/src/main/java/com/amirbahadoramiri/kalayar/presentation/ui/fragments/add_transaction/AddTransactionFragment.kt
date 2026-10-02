@@ -21,7 +21,7 @@ import com.amirbahadoramiri.kalayar.domain.models.Product
 import com.amirbahadoramiri.kalayar.domain.models.Transaction
 import com.amirbahadoramiri.kalayar.domain.models.TransactionType
 import com.amirbahadoramiri.kalayar.presentation.base.BaseFragment
-import com.amirbahadoramiri.kalayar.tools.text_utils.TextUtils
+import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -193,7 +193,7 @@ class AddTransactionFragment : BaseFragment(), TransactionProductAdapterListener
             last_price += it
         }
         val calculated_price =
-            getString(R.string.transaction_last_price) + " ${TextUtils.numberFormat(last_price)}"
+            getString(R.string.transaction_last_price) + " ${NumberUtils.numberFormat(last_price)}"
         binding.transactionLastPrice.text = calculated_price
     }
 

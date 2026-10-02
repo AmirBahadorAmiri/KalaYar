@@ -18,7 +18,7 @@ import com.amirbahadoramiri.kalayar.domain.models.ReportData
 import com.amirbahadoramiri.kalayar.domain.models.Store
 import com.amirbahadoramiri.kalayar.domain.models.Transaction
 import com.amirbahadoramiri.kalayar.domain.models.TransactionItem
-import com.amirbahadoramiri.kalayar.tools.text_utils.TextUtils
+import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 import java.io.File
 import java.io.FileOutputStream
 
@@ -38,7 +38,7 @@ object PDFUtils {
         )
 
         // Populate Data
-        binding.totalValue.text = "${TextUtils.numberFormat(reportData.totalInventoryValue)} ${context.getString(R.string.toman)}"
+        binding.totalValue.text = "${NumberUtils.numberFormat(reportData.totalInventoryValue)} ${context.getString(R.string.toman)}"
         
         binding.rowTotalItems.rowTitle.text = context.getString(R.string.total_products_count)
         binding.rowTotalItems.rowValue.text = reportData.totalProductsCount.toString()
@@ -53,25 +53,25 @@ object PDFUtils {
         binding.rowHighValue.rowValue.text = reportData.highValueProduct
 
         binding.rowSalesToday.rowTitle.text = context.getString(R.string.sales_today)
-        binding.rowSalesToday.rowValue.text = "${TextUtils.numberFormat(reportData.salesToday)} ${context.getString(R.string.toman)}"
+        binding.rowSalesToday.rowValue.text = "${NumberUtils.numberFormat(reportData.salesToday)} ${context.getString(R.string.toman)}"
 
         binding.rowSales1m.rowTitle.text = context.getString(R.string.sales_1_month)
-        binding.rowSales1m.rowValue.text = "${TextUtils.numberFormat(reportData.sales1Month)} ${context.getString(R.string.toman)}"
+        binding.rowSales1m.rowValue.text = "${NumberUtils.numberFormat(reportData.sales1Month)} ${context.getString(R.string.toman)}"
 
         binding.rowSales3m.rowTitle.text = context.getString(R.string.sales_3_months)
-        binding.rowSales3m.rowValue.text = "${TextUtils.numberFormat(reportData.sales3Months)} ${context.getString(R.string.toman)}"
+        binding.rowSales3m.rowValue.text = "${NumberUtils.numberFormat(reportData.sales3Months)} ${context.getString(R.string.toman)}"
 
         binding.rowSales6m.rowTitle.text = context.getString(R.string.sales_6_months)
-        binding.rowSales6m.rowValue.text = "${TextUtils.numberFormat(reportData.sales6Months)} ${context.getString(R.string.toman)}"
+        binding.rowSales6m.rowValue.text = "${NumberUtils.numberFormat(reportData.sales6Months)} ${context.getString(R.string.toman)}"
 
         binding.rowSales1y.rowTitle.text = context.getString(R.string.sales_1_year)
-        binding.rowSales1y.rowValue.text = "${TextUtils.numberFormat(reportData.sales1Year)} ${context.getString(R.string.toman)}"
+        binding.rowSales1y.rowValue.text = "${NumberUtils.numberFormat(reportData.sales1Year)} ${context.getString(R.string.toman)}"
 
         binding.rowTotalSales.rowTitle.text = context.getString(R.string.total_sales)
-        binding.rowTotalSales.rowValue.text = "${TextUtils.numberFormat(reportData.totalSales)} ${context.getString(R.string.toman)}"
+        binding.rowTotalSales.rowValue.text = "${NumberUtils.numberFormat(reportData.totalSales)} ${context.getString(R.string.toman)}"
 
         binding.rowTotalProfit.rowTitle.text = context.getString(R.string.total_profit)
-        binding.rowTotalProfit.rowValue.text = "${TextUtils.numberFormat(reportData.totalProfit)} ${context.getString(R.string.toman)}"
+        binding.rowTotalProfit.rowValue.text = "${NumberUtils.numberFormat(reportData.totalProfit)} ${context.getString(R.string.toman)}"
 
         binding.rowTopSelling.rowTitle.text = context.getString(R.string.top_selling_product)
         binding.rowTopSelling.rowValue.text = reportData.topSellingProduct
@@ -159,7 +159,7 @@ object PDFUtils {
         )
         binding.transaction = transaction
         binding.store = store
-        binding.totalPriceValue.text = "${TextUtils.numberFormat(totalPrice)} ${context.getString(R.string.toman)}"
+        binding.totalPriceValue.text = "${NumberUtils.numberFormat(totalPrice)} ${context.getString(R.string.toman)}"
 
         // Prepare view for PDF
         binding.itemsRecyclerview.visibility = View.GONE

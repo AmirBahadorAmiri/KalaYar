@@ -22,7 +22,7 @@ import com.amirbahadoramiri.kalayar.domain.models.Transaction
 import com.amirbahadoramiri.kalayar.domain.models.TransactionItem
 import com.amirbahadoramiri.kalayar.presentation.base.BaseFragment
 import com.amirbahadoramiri.kalayar.tools.PDFUtils
-import com.amirbahadoramiri.kalayar.tools.text_utils.TextUtils
+import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -159,7 +159,7 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
             items.forEach { totalPrice += (it.product_price * it.change_amount) }
             currentTotalPrice = totalPrice
             showBinding.totalPriceValue.text =
-                "${TextUtils.numberFormat(totalPrice)} ${getString(R.string.toman)}"
+                "${NumberUtils.numberFormat(totalPrice)} ${getString(R.string.toman)}"
         }
 
         val storeObserver = Observer<Store?> { store ->
