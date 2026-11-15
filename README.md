@@ -23,6 +23,21 @@ You can now download and install the latest version of KalaYar directly from Myk
 
 ---
 
+## 🆕 What's New in v1.1.0 — Performance Release
+
+This release focuses on making the app faster and more reliable:
+
+*   **Faster data layer:** database indexes on products, transactions and transaction items; WAL journal mode so reads no longer block on writes.
+*   **Atomic transactions:** saving a transaction with its items and stock changes is now one SQLite transaction — no more partially written invoices if the app is interrupted.
+*   **Instant reports:** report numbers are now aggregated directly by SQLite instead of loading every record into memory.
+*   **Smooth lists:** all list screens use `DiffUtil`-based adapters, so only the changed rows are redrawn.
+*   **Faster startup:** both databases are prewarmed in the background while the splash screen is up.
+*   **Live prices fetched once per session** and served from cache afterwards.
+*   **R8 Full Mode** optimizer enabled for smaller, faster release builds.
+*   **Bug fixes:** safer number parsing, fixed back-stack growth on tab switches, fixed navigation graph resolution, and memory-lean dark-mode transition.
+
+---
+
 ## 🌟 Key Features
 
 ### 📋 Smart Inventory Management
