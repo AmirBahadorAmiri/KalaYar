@@ -25,7 +25,9 @@ import java.io.FileOutputStream
 
 class StoreRegisterFragment : BaseFragment() {
 
-    lateinit var binding: StoreRegisterFragmentBinding
+    private var _binding: StoreRegisterFragmentBinding? = null
+    private val binding get() = _binding!!
+
     private lateinit var storeViewModel: StoreViewModel
 
     private val openDocumentLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -33,13 +35,18 @@ class StoreRegisterFragment : BaseFragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        binding = StoreRegisterFragmentBinding.inflate(inflater)
+        _binding = StoreRegisterFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setup()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun setup() {
@@ -86,6 +93,7 @@ class StoreRegisterFragment : BaseFragment() {
                     PublicDatabase.closeDatabase()
 
                     val dbFile = requireContext().getDatabasePath("public.db")
+                    dbFile.parentFile?.mkdirs()
 
                     requireContext().contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(dbFile).use { output ->
@@ -125,7 +133,7 @@ class StoreRegisterFragment : BaseFragment() {
                 requireActivity().finish()
             }
         }
-        requireActivity().onBackPressedDispatcher.addCallback(requireActivity(), backPressedCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
     }
 
 }

@@ -7,7 +7,12 @@ import com.amirbahadoramiri.kalayar.domain.repository.product.ProductDataSource
 
 class RoomProductDataSource(context: Context) : ProductDataSource {
 
-    val publicDao = PublicDatabase.getPublicDatabase(context).getPublicDAO()
+    private val appContext = context.applicationContext
+
+    // Resolved lazily so a database restore (which closes and rebuilds the
+    // singleton) never leaves this data source pointing at a closed instance.
+    private val publicDao
+        get() = PublicDatabase.getPublicDatabase(appContext).getPublicDAO()
 
     override suspend fun addProduct(product: Product) = publicDao.addProduct(product)
 
@@ -20,4 +25,8 @@ class RoomProductDataSource(context: Context) : ProductDataSource {
     override suspend fun updateProduct(product: Product) = publicDao.updateProduct(product)
 
     override suspend fun updateProducts(products: List<Product>) = publicDao.updateProducts(products)
+
+    override suspend fun getInventorySummary() = publicDao.getInventorySummary()
+
+    override suspend fun getHighestStockValueProduct() = publicDao.getHighestStockValueProduct()
 }

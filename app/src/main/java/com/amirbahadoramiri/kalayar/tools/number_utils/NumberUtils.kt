@@ -8,6 +8,11 @@ class NumberUtils {
 
     companion object {
 
+        // Reusing the formatters avoids allocating a new NumberFormat/DecimalFormat
+        // for every RecyclerView row bind.
+        private val numberFormatter = NumberFormat.getNumberInstance(Locale.US)
+        private val decimalFormatter = DecimalFormat("#,###")
+
         fun numberFormat(value: Int): String {
             return numberFormat(value.toLong())
         }
@@ -18,11 +23,11 @@ class NumberUtils {
         }
 
         fun numberFormat(value: Long): String {
-            return NumberFormat.getNumberInstance(Locale.US).format(value)
+            return synchronized(numberFormatter) { numberFormatter.format(value) }
         }
 
         fun decimalFormat(value: Long): String {
-            return DecimalFormat("#,###").format(value)
+            return synchronized(decimalFormatter) { decimalFormatter.format(value) }
         }
 
     }

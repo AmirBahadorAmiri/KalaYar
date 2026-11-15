@@ -1,13 +1,15 @@
 package com.amirbahadoramiri.kalayar.presentation.ui.fragments.add_transaction
 
-import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.amirbahadoramiri.kalayar.databinding.TransactionProductRecyclerviewItemBinding
 import com.amirbahadoramiri.kalayar.domain.models.Product
 
-class TransactionSearchProductAdapter : RecyclerView.Adapter<TransactionSearchProductAdapter.ProductHolder>() {
+class TransactionSearchProductAdapter :
+    ListAdapter<Product, TransactionSearchProductAdapter.ProductHolder>(DIFF_CALLBACK) {
 
     private var onItemClickListener: OnItemClickListener? = null
 
@@ -15,45 +17,41 @@ class TransactionSearchProductAdapter : RecyclerView.Adapter<TransactionSearchPr
         this.onItemClickListener = onItemClickListener
     }
 
-    private val dataList = mutableListOf<Product>()
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ProductHolder(
-        TransactionProductRecyclerviewItemBinding.inflate(LayoutInflater.from(parent.context),parent,false))
-    override fun onBindViewHolder(holder: ProductHolder, position: Int) = holder.bind()
-    override fun getItemCount() = dataList.size
+        TransactionProductRecyclerviewItemBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
+    )
 
-    inner class ProductHolder : RecyclerView.ViewHolder {
-        val binding: TransactionProductRecyclerviewItemBinding
-        constructor(binding: TransactionProductRecyclerviewItemBinding) : super(binding.root) {
-            this.binding = binding
-        }
-        fun bind() {
-            binding.product = dataList[absoluteAdapterPosition]
+    override fun onBindViewHolder(holder: ProductHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class ProductHolder(private val binding: TransactionProductRecyclerviewItemBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(product: Product) {
+            binding.product = product
             itemView.setOnClickListener {
-                onItemClickListener?.onClick(dataList.get(absoluteAdapterPosition))
+                onItemClickListener?.onClick(product)
             }
+            binding.executePendingBindings()
         }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun addProducts(addList: List<Product>) {
-        dataList.clear()
-        dataList.addAll(addList)
-        notifyDataSetChanged()
-    }
-
-    fun getDataList() = dataList
-
-    fun addProduct() {
-    }
-
-    fun removeProduct() {
-    }
-
-    fun updateProduct() {
     }
 
     interface OnItemClickListener {
         fun onClick(product: Product)
     }
 
+    private companion object {
+        val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Product>() {
+            override fun areItemsTheSame(oldItem: Product, newItem: Product) =
+                oldItem.product_id != null && oldItem.product_id == newItem.product_id
+
+            override fun areContentsTheSame(oldItem: Product, newItem: Product) =
+                oldItem == newItem
+        }
+    }
 }

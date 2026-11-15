@@ -13,7 +13,7 @@ import com.amirbahadoramiri.kalayar.domain.models.Transaction
 import com.amirbahadoramiri.kalayar.domain.models.TransactionItem
 
 @Database(
-    version = 4,
+    version = 6,
     exportSchema = false,
     entities = [Store::class, Product::class, Contact::class,
         Transaction::class, TransactionItem::class]
@@ -32,8 +32,10 @@ abstract class PublicDatabase : RoomDatabase() {
                     PublicDatabase::class.java,
                     "public.db"
                 )
-                    .fallbackToDestructiveMigration(false)
-                    .addMigrations(migration_1_2, migration_2_3, migration_3_4)
+                    // WAL lets reads (list/report screens) run while a write is in
+                    // progress, which removes most of the "DB feels slow" jank.
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                    .addMigrations(migration_1_2, migration_2_3, migration_3_4, migration_4_5, migration_5_6)
                     .build()
                 publicDatabase = instance
                 instance
@@ -66,6 +68,42 @@ abstract class PublicDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE product ADD COLUMN product_purchase_price INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE transaction_item ADD COLUMN purchase_price INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
+         * Adds indexes used by the list and report queries. Without them every
+         * "items of this transaction" lookup and every sales report was a full
+         * table scan.
+         */
+        private val migration_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_product_name` ON `product` (`product_name`)")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transaction_transaction_type_transaction_create_time` " +
+                        "ON `transaction` (`transaction_type`, `transaction_create_time`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transaction_item_transaction_id` " +
+                        "ON `transaction_item` (`transaction_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transaction_item_product_id` " +
+                        "ON `transaction_item` (`product_id`)"
+                )
+            }
+        }
+
+        /**
+         * Serves the "newest first" transaction list without a filesort, which is
+         * the most frequently opened list in the app.
+         */
+        private val migration_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transaction_transaction_create_time` " +
+                        "ON `transaction` (`transaction_create_time`)"
+                )
             }
         }
 

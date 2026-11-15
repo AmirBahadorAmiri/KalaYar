@@ -1,10 +1,11 @@
 package com.amirbahadoramiri.kalayar.presentation.ui.fragments.product
 
-import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.amirbahadoramiri.kalayar.R
 import com.amirbahadoramiri.kalayar.databinding.ProductRecyclerviewItemBinding
@@ -13,41 +14,39 @@ import com.github.amirbahadoramiri.telegramdialog.TelegramConfirmDialog
 import com.github.amirbahadoramiri.telegramdialog.direction.DialogDirection
 import com.github.amirbahadoramiri.telegramdialog.listeners.OnConfirmListener
 
-class ProductAdapter(val productEventListener: ProductEventListener) : RecyclerView.Adapter<ProductAdapter.ProductHolder>() {
+class ProductAdapter(private val productEventListener: ProductEventListener) :
+    ListAdapter<Product, ProductAdapter.ProductHolder>(DIFF_CALLBACK) {
 
-    private var dataList: MutableList<Product> = mutableListOf()
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ProductHolder(ProductRecyclerviewItemBinding.inflate(LayoutInflater.from(parent.context),parent,false))
-    override fun getItemCount() = dataList.size
-    override fun onBindViewHolder(holder: ProductHolder, position: Int) { holder.bind() }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ProductHolder(
+        ProductRecyclerviewItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+    )
 
-    inner class ProductHolder : RecyclerView.ViewHolder {
-        val binding: ProductRecyclerviewItemBinding
-        constructor(binding: ProductRecyclerviewItemBinding) : super(binding.root) {
-            this.binding = binding
-        }
+    override fun onBindViewHolder(holder: ProductHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
 
-        fun bind() {
-            binding.product = dataList[absoluteAdapterPosition]
-            binding.menuIcon.setOnClickListener {
-                showPopupMenu(it)
-            }
+    inner class ProductHolder(private val binding: ProductRecyclerviewItemBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(product: Product) {
+            binding.product = product
+            binding.menuIcon.setOnClickListener { showPopupMenu(it, product) }
             itemView.setOnClickListener {
-                productEventListener.onShowProduct(dataList[absoluteAdapterPosition],absoluteAdapterPosition)
+                productEventListener.onShowProduct(product, bindingAdapterPosition)
             }
             itemView.setOnLongClickListener {
-                showPopupMenu(it)
+                showPopupMenu(it, product)
                 true
             }
+            binding.executePendingBindings()
         }
 
-        private fun showPopupMenu(view: View) {
-            val popupMenu = PopupMenu(view.context,view)
-            popupMenu.menuInflater.inflate(R.menu.product_recyclerview_popup_menu,popupMenu.menu)
+        private fun showPopupMenu(view: View, product: Product) {
+            val popupMenu = PopupMenu(view.context, view)
+            popupMenu.menuInflater.inflate(R.menu.product_recyclerview_popup_menu, popupMenu.menu)
             popupMenu.setOnMenuItemClickListener {
-
-                when(it.itemId) {
+                when (it.itemId) {
                     R.id.delete -> {
-
                         val dialog = TelegramConfirmDialog(itemView.context, DialogDirection.RTL)
                             .setTitle(view.context.getString(R.string.product_delete))
                             .setMessage(view.context.getString(R.string.product_delete_message))
@@ -63,49 +62,38 @@ class ProductAdapter(val productEventListener: ProductEventListener) : RecyclerV
 
                         dialog.setOnClickListener(object : OnConfirmListener {
                             override fun onPositiveButtonClicked() {
-                                productEventListener.onRemoveProduct(dataList[absoluteAdapterPosition],absoluteAdapterPosition)
+                                productEventListener.onRemoveProduct(
+                                    product,
+                                    bindingAdapterPosition
+                                )
                                 dialog.dismiss()
                             }
+
                             override fun onNegativeButtonClicked() {
                                 dialog.dismiss()
                             }
                         })
 
                         dialog.show()
-
                     }
+
                     R.id.edit -> {
-                        productEventListener.onShowProduct(dataList[absoluteAdapterPosition],absoluteAdapterPosition)
+                        productEventListener.onShowProduct(product, bindingAdapterPosition)
                     }
                 }
-
                 true
             }
             popupMenu.show()
         }
-
     }
 
-    fun addProduct(product: Product) {
-        dataList.add(product)
-        notifyItemInserted(dataList.size-1)
-    }
+    private companion object {
+        val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Product>() {
+            override fun areItemsTheSame(oldItem: Product, newItem: Product) =
+                oldItem.product_id != null && oldItem.product_id == newItem.product_id
 
-    fun addProduct(product: Product,position: Int) {
-        dataList.add(position,product)
-        notifyItemInserted(position)
+            override fun areContentsTheSame(oldItem: Product, newItem: Product) =
+                oldItem == newItem
+        }
     }
-
-    fun removeProduct(position: Int) {
-        dataList.removeAt(position)
-        notifyItemRemoved(position)
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun reloadProduct(t: List<Product>) {
-        dataList.clear()
-        dataList.addAll(t)
-        notifyDataSetChanged()
-    }
-
 }

@@ -16,7 +16,9 @@ import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 
 class ReportFragment : BaseFragment() {
 
-    private lateinit var binding: ReportFragmentBinding
+    private var _binding: ReportFragmentBinding? = null
+    private val binding get() = _binding!!
+
     private lateinit var viewModel: ReportViewModel
     private var store: Store? = null
 
@@ -25,13 +27,18 @@ class ReportFragment : BaseFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        binding = ReportFragmentBinding.inflate(inflater)
+        _binding = ReportFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setup()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun setup() {
@@ -41,12 +48,12 @@ class ReportFragment : BaseFragment() {
             updateUI(data)
         }
 
-        viewModel.getStoreLiveData.observe(viewLifecycleOwner) {
+        viewModel.storeLiveData.observe(viewLifecycleOwner) {
             store = it
         }
-        
+
         viewModel.calculateReport()
-        viewModel.getStore()
+        viewModel.loadStore()
 
         customOnBackPressed()
 
@@ -119,6 +126,6 @@ class ReportFragment : BaseFragment() {
                 popBackStack()
             }
         }
-        requireActivity().onBackPressedDispatcher.addCallback(this, backPressedCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
     }
 }

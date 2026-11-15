@@ -14,35 +14,37 @@ import kotlinx.coroutines.launch
 
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
 
-    val storeRepository = StoreRepository(RoomStoreDataSource(application))
-    val userRepository = UserRepository(RoomUserDataSource(application))
+    private val storeRepository = StoreRepository(RoomStoreDataSource(application))
+    private val userRepository = UserRepository(RoomUserDataSource(application))
 
-    val storeLiveData = MutableLiveData<Store>()
+    val storeLiveData = MutableLiveData<Store?>()
     val userLiveData = MutableLiveData<User>()
 
-    fun getStore() {
-        viewModelScope.launch {
-            storeLiveData.postValue(storeRepository.getStore())
-        }
+    init {
+        loadStore()
+    }
+
+    fun loadStore() {
+        viewModelScope.launch { storeLiveData.value = storeRepository.getStore() }
     }
 
     fun updateStore(store: Store) {
         viewModelScope.launch {
             storeRepository.updateStore(store)
-            storeLiveData.postValue(store)
+            storeLiveData.value = storeRepository.getStore()
         }
     }
 
     fun checkPassword() {
         viewModelScope.launch {
-            userLiveData.postValue(userRepository.getUser())
+            userLiveData.value = userRepository.getUser()
         }
     }
 
     fun updateUser(user: User) {
         viewModelScope.launch {
             userRepository.updateUser(user)
-            userLiveData.postValue(user)
+            userLiveData.value = user
         }
     }
 

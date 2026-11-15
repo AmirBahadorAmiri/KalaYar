@@ -1,9 +1,13 @@
 package com.amirbahadoramiri.kalayar.domain.models
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "transaction_item")
+@Entity(
+    tableName = "transaction_item",
+    indices = [Index(value = ["transaction_id"]), Index(value = ["product_id"])]
+)
 data class TransactionItem(
     var product_id: Long?,
     var product_name: String,       // String (64)

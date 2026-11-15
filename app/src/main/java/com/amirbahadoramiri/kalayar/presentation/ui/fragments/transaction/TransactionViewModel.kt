@@ -17,47 +17,32 @@ import kotlinx.coroutines.launch
 
 class TransactionViewModel(application: Application) : AndroidViewModel(application) {
 
-    val transactionRepository = TransactionRepository(RoomTransactionDataSource(application))
-    val transactionItemRepository = TransactionItemRepository(RoomTransactionItemDataSource(application))
-    val storeRepository = StoreRepository(RoomStoreDataSource(application))
+    private val transactionRepository = TransactionRepository(RoomTransactionDataSource(application))
+    private val transactionItemRepository = TransactionItemRepository(RoomTransactionItemDataSource(application))
+    private val storeRepository = StoreRepository(RoomStoreDataSource(application))
 
-    val getAllTransactionLiveData = MutableLiveData<MutableList<Transaction>>()
-    val getTransactionItemsLiveData = MutableLiveData<List<TransactionItem>>()
-    val getStoreLiveData = MutableLiveData<Store?>()
+    /**
+     * Newest first (sorted by SQLite). Reloaded after each change instead of
+     * keeping a second copy of the table in a live query observer.
+     */
+    val allTransactionsLiveData = MutableLiveData<List<Transaction>>()
 
-    fun getAllTransactions() {
+    fun refresh() {
         viewModelScope.launch {
-            transactionRepository.getAllTransactions().let {
-                getAllTransactionLiveData.postValue(it.toMutableList().asReversed())
-            }
+            allTransactionsLiveData.value = transactionRepository.getAllTransactions()
         }
     }
 
-    fun getTransactionItems(transaction_id: Long) {
-        viewModelScope.launch {
-            transactionItemRepository.getItems(transaction_id).let {
-                getTransactionItemsLiveData.postValue(it)
-            }
-        }
-    }
+    suspend fun getTransactionItems(transactionId: Long): List<TransactionItem> =
+        transactionItemRepository.getItems(transactionId)
 
-    fun getStore() {
-        viewModelScope.launch {
-            val store = storeRepository.getStore()
-            getStoreLiveData.postValue(store)
-        }
-    }
+    suspend fun getStoreOnce(): Store? = storeRepository.getStore()
 
     fun removeTransaction(transaction: Transaction) {
         viewModelScope.launch {
-            transactionRepository.deleteTransaction(transaction)
-            getAllTransactionLiveData.value?.remove(transaction)
-        }
-    }
-
-    fun removeTransactionItems(transaction: Transaction) {
-        viewModelScope.launch {
-            transactionItemRepository.deleteItems(transaction.transaction_id)
+            // Deletes the transaction and its items in one SQLite transaction.
+            transactionRepository.deleteTransactionWithItems(transaction)
+            allTransactionsLiveData.value = transactionRepository.getAllTransactions()
         }
     }
 

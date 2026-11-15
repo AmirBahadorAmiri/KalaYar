@@ -24,16 +24,18 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class ProfileFragment : BaseFragment() {
 
-    lateinit var binding: ProfileFragmentBinding
-    lateinit var profileViewModel: ProfileViewModel
-    lateinit var store: Store
+    private var _binding: ProfileFragmentBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var profileViewModel: ProfileViewModel
+    private var store: Store? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        binding = ProfileFragmentBinding.inflate(inflater)
+        _binding = ProfileFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -42,27 +44,35 @@ class ProfileFragment : BaseFragment() {
         setup()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun setup() {
         profileViewModel = ViewModelProvider(this).get(ProfileViewModel::class)
 
 
         profileViewModel.storeLiveData.observe(viewLifecycleOwner) {
             store = it
-            binding.store = store
+            binding.store = it
         }
-        profileViewModel.getStore()
         binding.storeView.setOnClickListener {
+            val currentStore = store ?: return@setOnClickListener
             val storeViewSheet = BottomSheetDialog(requireContext())
             val storeViewSheetBinding = ProfileStoreBottomSheetBinding.inflate(layoutInflater)
             storeViewSheet.setContentView(storeViewSheetBinding.root)
 
-            storeViewSheetBinding.store = store
+            storeViewSheetBinding.store = currentStore
             storeViewSheetBinding.confirmButton.setOnClickListener {
-                store.store_name = storeViewSheetBinding.storeName.text.toString()
-                store.store_address = storeViewSheetBinding.storeAddress.text.toString()
-                store.store_website = storeViewSheetBinding.storeWebsite.text.toString()
-                store.store_phonenumber = storeViewSheetBinding.storePhone.text.toString()
-                profileViewModel.updateStore(store)
+                profileViewModel.updateStore(
+                    currentStore.copy(
+                        store_name = storeViewSheetBinding.storeName.text.toString(),
+                        store_address = storeViewSheetBinding.storeAddress.text.toString(),
+                        store_website = storeViewSheetBinding.storeWebsite.text.toString(),
+                        store_phonenumber = storeViewSheetBinding.storePhone.text.toString()
+                    )
+                )
                 storeViewSheet.dismiss()
             }
             storeViewSheet.show()

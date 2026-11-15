@@ -69,6 +69,11 @@ class TransactionProductAdapter(val listener: TransactionProductAdapterListener)
         notifyItemRemoved(position)
     }
 
+    fun updateItem(position: Int, product: Product) {
+        dataList[position] = product
+        notifyItemChanged(position)
+    }
+
     fun updateItem(position: Int) {
         notifyItemChanged(position)
     }

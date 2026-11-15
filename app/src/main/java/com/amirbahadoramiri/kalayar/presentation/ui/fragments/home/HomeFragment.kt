@@ -8,8 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.ViewModelProvider
-import androidx.navigation.findNavController
-import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.amirbahadoramiri.kalayar.R
@@ -19,8 +18,10 @@ import com.amirbahadoramiri.kalayar.presentation.ui.fragments.main.MainFragmentD
 
 class HomeFragment : BaseFragment() {
 
-    lateinit var binding: HomeFragmentBinding
-    lateinit var homeViewModel: HomeViewModel
+    private var _binding: HomeFragmentBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var homeViewModel: HomeViewModel
     private val priceAdapter = PriceAdapter()
 
     override fun onCreateView(
@@ -28,13 +29,18 @@ class HomeFragment : BaseFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        binding = HomeFragmentBinding.inflate(inflater)
+        _binding = HomeFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setup()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun setup() {
@@ -52,7 +58,7 @@ class HomeFragment : BaseFragment() {
         }
 
         homeViewModel.pricesLiveData.observe(viewLifecycleOwner) { prices ->
-            priceAdapter.setData(prices)
+            priceAdapter.submitList(prices)
         }
 
         binding.tasnimLogoCard.setOnClickListener {
@@ -65,39 +71,49 @@ class HomeFragment : BaseFragment() {
         }
     }
 
+    /**
+     * The activity graph controller. Home lives inside the nested tab NavHost,
+     * so walking up from this fragment's views would return the tab controller
+     * instead of the one that owns the product/transaction/report destinations.
+     */
+    private fun mainNavController() =
+        (requireActivity().supportFragmentManager
+            .findFragmentById(R.id.activityMainFragmentContainer) as? NavHostFragment)
+            ?.navController
+
     private fun setupAdapter() {
         val dataList = mutableListOf<PageModel>()
         dataList.add(PageModel(getString(R.string.products), R.drawable.kalayar_products) {
-            val navController =
-                requireActivity().findNavController(R.id.activityMainFragmentContainer)
-            if (navController.currentDestination?.id == R.id.mainFragment) {
-                val action = MainFragmentDirections.actionMainFragmentToProductFragment()
-                navController.navigate(action)
+            mainNavController()?.let { navController ->
+                if (navController.currentDestination?.id == R.id.mainFragment) {
+                    val action = MainFragmentDirections.actionMainFragmentToProductFragment()
+                    navController.navigate(action)
+                }
             }
         })
         dataList.add(PageModel(getString(R.string.transactions), R.drawable.kalayar_history) {
-            val navController =
-                requireActivity().findNavController(R.id.activityMainFragmentContainer)
-            if (navController.currentDestination?.id == R.id.mainFragment) {
-                val action = MainFragmentDirections.actionMainFragmentToTransactionsFragment()
-                navController.navigate(action)
+            mainNavController()?.let { navController ->
+                if (navController.currentDestination?.id == R.id.mainFragment) {
+                    val action = MainFragmentDirections.actionMainFragmentToTransactionsFragment()
+                    navController.navigate(action)
+                }
             }
         })
         dataList.add(PageModel(getString(R.string.money), R.drawable.kalayar_report) {
-            val navController =
-                requireActivity().findNavController(R.id.activityMainFragmentContainer)
-            if (navController.currentDestination?.id == R.id.mainFragment) {
-                val action = MainFragmentDirections.actionMainFragmentToReportFragment()
-                navController.navigate(action)
+            mainNavController()?.let { navController ->
+                if (navController.currentDestination?.id == R.id.mainFragment) {
+                    val action = MainFragmentDirections.actionMainFragmentToReportFragment()
+                    navController.navigate(action)
+                }
             }
         })
         dataList.add(
             PageModel(getString(R.string.import_export_database), R.drawable.kalayar_sql) {
-                val navController =
-                    requireActivity().findNavController(R.id.activityMainFragmentContainer)
-                if (navController.currentDestination?.id == R.id.mainFragment) {
-                    val action = MainFragmentDirections.actionMainFragmentToDatabaseFragment()
-                    navController.navigate(action)
+                mainNavController()?.let { navController ->
+                    if (navController.currentDestination?.id == R.id.mainFragment) {
+                        val action = MainFragmentDirections.actionMainFragmentToDatabaseFragment()
+                        navController.navigate(action)
+                    }
                 }
             })
 
@@ -105,6 +121,7 @@ class HomeFragment : BaseFragment() {
         binding.recyclerview1.apply {
             layoutManager = GridLayoutManager(requireContext(), 3, GridLayoutManager.VERTICAL, false)
             adapter = adapter1
+            setHasFixedSize(true)
         }
     }
 

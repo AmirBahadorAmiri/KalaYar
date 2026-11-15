@@ -5,7 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
-import androidx.navigation.findNavController
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.navOptions
 import com.amirbahadoramiri.kalayar.R
 import com.amirbahadoramiri.kalayar.databinding.MainFragmentBinding
 import com.amirbahadoramiri.kalayar.presentation.base.BaseFragment
@@ -16,10 +17,11 @@ import com.ismaeldivita.chipnavigation.ChipNavigationBar
 
 class MainFragment: BaseFragment() {
 
-    lateinit var binding: MainFragmentBinding
+    private var _binding: MainFragmentBinding? = null
+    private val binding get() = _binding!!
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        binding = MainFragmentBinding.inflate(inflater)
+        _binding = MainFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -28,34 +30,61 @@ class MainFragment: BaseFragment() {
         setup()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun setup() {
         setupBottomNavigation()
         customOnBackPressed()
     }
 
+    private fun nestedNavController() =
+        (childFragmentManager.findFragmentById(R.id.fragmentMainFragmentContainer) as? NavHostFragment)
+            ?.navController
+
     private fun setupBottomNavigation() {
-        binding.chipNavigationBar.setItemSelected(R.id.home)
+        // The bottom tabs live in their own nested NavHost. Looking the
+        // controller up from the container view would resolve to the activity
+        // (outer) graph instead, so the hosting NavHostFragment is used.
+        val navController = nestedNavController()
+        if (navController != null) {
+            // Keep the selected chip in sync with the restored back stack.
+            val selectedChip = when (navController.currentDestination?.id) {
+                R.id.contactsFragment -> R.id.contacts
+                R.id.profileFragment -> R.id.profile
+                else -> R.id.home
+            }
+            binding.chipNavigationBar.setItemSelected(selectedChip)
+        }
+
         binding.chipNavigationBar.setOnItemSelectedListener(object :
             ChipNavigationBar.OnItemSelectedListener {
             override fun onItemSelected(id: Int) {
-                val navController = binding.fragmentMainFragmentContainer.findNavController()
-                when (id) {
-                    R.id.home -> {
-                        if (navController.currentDestination?.id != R.id.homeFragment) {
-                            navController.navigate(R.id.homeFragment)
-                        }
-                    }
-                    R.id.contacts -> {
-                        if (navController.currentDestination?.id != R.id.contactsFragment) {
-                            navController.navigate(R.id.contactsFragment)
-                        }
-                    }
-                    R.id.profile -> {
-                        if (navController.currentDestination?.id != R.id.profileFragment) {
-                            navController.navigate(R.id.profileFragment)
-                        }
-                    }
+                val navController = nestedNavController() ?: return
+                val destination = when (id) {
+                    R.id.home -> R.id.homeFragment
+                    R.id.contacts -> R.id.contactsFragment
+                    R.id.profile -> R.id.profileFragment
+                    else -> return
                 }
+                if (navController.currentDestination?.id == destination) return
+
+                // launchSingleTop + saveState/restoreState keeps one instance per
+                // tab and preserves scroll position, instead of growing the back
+                // stack (and RAM usage) on every chip tap.
+                navController.navigate(
+                    destination,
+                    null,
+                    navOptions {
+                        launchSingleTop = true
+                        restoreState = true
+                        popUpTo(navController.graph.startDestinationId) {
+                            saveState = true
+                        }
+                    }
+                )
             }
         })
     }

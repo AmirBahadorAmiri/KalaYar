@@ -6,8 +6,8 @@ plugins {
 }
 
 val versionMajor = 1
-val versionMinor = 0
-val versionPatch = 7
+val versionMinor = 1
+val versionPatch = 0
 
 val debugMinify = false
 val releaseMinify = true
@@ -45,6 +45,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // TODO: remove before publishing! Debug signing so you can install
+            // the R8-optimized release build locally ("installRelease") and
+            // measure real performance. A debug build is JIT-only and much
+            // slower, so optimizations are invisible on it.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

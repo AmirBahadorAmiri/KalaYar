@@ -7,7 +7,10 @@ import com.amirbahadoramiri.kalayar.domain.repository.transactionitem.Transactio
 
 class RoomTransactionItemDataSource(context: Context) : TransactionItemDataSource {
 
-    val publicDao = PublicDatabase.getPublicDatabase(context).getPublicDAO()
+    private val appContext = context.applicationContext
+
+    private val publicDao
+        get() = PublicDatabase.getPublicDatabase(appContext).getPublicDAO()
 
     override suspend fun addItem(transactionItem: TransactionItem) = publicDao.addTransactionItem(transactionItem)
 
@@ -17,7 +20,7 @@ class RoomTransactionItemDataSource(context: Context) : TransactionItemDataSourc
 
     override suspend fun deleteItems(transactionItems: List<TransactionItem>) = publicDao.deleteTransactionItems(transactionItems)
 
-    override suspend fun deleteItems(transaction_id: Long?) = publicDao.deleteTransactionItems(transaction_id)
+    override suspend fun deleteItems(transaction_id: Long?) = publicDao.deleteTransactionItemsByTransactionId(transaction_id)
 
     override suspend fun updateItem(transactionItem: TransactionItem) = publicDao.updateTransactionItem(transactionItem)
 
@@ -28,5 +31,18 @@ class RoomTransactionItemDataSource(context: Context) : TransactionItemDataSourc
     override suspend fun getItems(transaction_id: Long) = publicDao.getTransactionItems(transaction_id)
 
     override suspend fun getAllTransactionItems() = publicDao.getAllTransactionItems()
+
+    override suspend fun getSalesSummary(
+        type: Byte,
+        todayStart: Long,
+        oneMonthStart: Long,
+        threeMonthsStart: Long,
+        sixMonthsStart: Long,
+        oneYearStart: Long
+    ) = publicDao.getSalesSummary(
+        type, todayStart, oneMonthStart, threeMonthsStart, sixMonthsStart, oneYearStart
+    )
+
+    override suspend fun getProductSales(type: Byte) = publicDao.getProductSales(type)
 
 }

@@ -2,10 +2,11 @@ package com.amirbahadoramiri.kalayar.domain.models
 
 import androidx.room.Entity
 import androidx.room.Ignore
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 
-@Entity(tableName = "product")
+@Entity(tableName = "product", indices = [Index(value = ["product_name"])])
 data class Product(
     var product_name: String,   // String (64)
     var product_unit: String,   // String (32)

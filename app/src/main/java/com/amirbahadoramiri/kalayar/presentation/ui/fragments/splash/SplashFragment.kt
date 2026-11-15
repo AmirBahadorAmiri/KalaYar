@@ -32,19 +32,24 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class SplashFragment : BaseFragment() {
 
-    lateinit var binding: SplashFragmentBinding
+    private var _binding: SplashFragmentBinding? = null
+    private val binding get() = _binding!!
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        binding = SplashFragmentBinding.inflate(inflater)
-        R.layout.splash_fragment
+        _binding = SplashFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setup()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun setup() {
@@ -56,7 +61,7 @@ class SplashFragment : BaseFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                delay(2000.milliseconds)
+                delay(1200.milliseconds)
                 val user =
                     PrivateDatabase.getPrivateDatabase(requireContext()).getPrivateDAO().getUser()
                 if (user == null) {
@@ -208,7 +213,7 @@ class SplashFragment : BaseFragment() {
             }
         }
         requireActivity().onBackPressedDispatcher.addCallback(
-            requireActivity(), backPressedCallback
+            viewLifecycleOwner, backPressedCallback
         )
     }
 

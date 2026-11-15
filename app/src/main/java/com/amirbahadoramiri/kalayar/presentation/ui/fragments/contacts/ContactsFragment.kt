@@ -26,14 +26,22 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class ContactsFragment : BaseFragment(), ContactEventListener {
 
-    lateinit var binding: ContactsFragmentBinding
-    lateinit var contactViewModel: ContactViewModel
-    val contactAdapter = ContactAdapter(this)
+    private var _binding: ContactsFragmentBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var contactViewModel: ContactViewModel
+    private val contactAdapter = ContactAdapter(this)
+
+    private var allContacts: List<Contact> = emptyList()
+    private var searchQuery: String = ""
+    private var searchJob: Job? = null
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
     ): View {
-        binding = ContactsFragmentBinding.inflate(inflater)
+        _binding = ContactsFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -42,15 +50,29 @@ class ContactsFragment : BaseFragment(), ContactEventListener {
         setup()
     }
 
+    override fun onResume() {
+        super.onResume()
+        contactViewModel.refresh()
+    }
+
+    override fun onDestroyView() {
+        searchJob?.cancel()
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun setup() {
-        contactViewModel = ViewModelProvider(this).get(ContactViewModel::class)
-        contactViewModel.allContactsLiveData.observe(viewLifecycleOwner) {
-            contactAdapter.reloadContacts(it)
+        contactViewModel = ViewModelProvider(this)[ContactViewModel::class]
+
+        contactViewModel.allContactsLiveData.observe(viewLifecycleOwner) { contacts ->
+            allContacts = contacts
+            applyFilter()
         }
 
         binding.contactRecyclerview.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = contactAdapter
+            setHasFixedSize(true)
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     when {
@@ -60,43 +82,37 @@ class ContactsFragment : BaseFragment(), ContactEventListener {
                 }
             })
         }
-        contactViewModel.getAllContacts()
 
         binding.addContact.setOnClickListener {
             onContactClick(null, 0)
         }
 
         binding.contactSearch.addTextChangedListener(object : TextWatcher {
-
-            var job: Job = Job()
-
             override fun afterTextChanged(s: Editable?) {
-                if (job.isActive) {
-                    job.cancel()
-                }
-                job = lifecycleScope.launch {
-                    delay(500.milliseconds)
-                    val searchText = s.toString()
-                    if (searchText.isEmpty()) {
-                        contactViewModel.allContactsLiveData.value?.let {
-                            contactAdapter.reloadContacts(it)
-                        }
-                    } else {
-                        contactViewModel.allContactsLiveData.value?.filter {
-                            if (it.contact_name.contains(searchText) || it.contact_number.contains(
-                                    searchText
-                                )
-                            ) true else false
-                        }?.let {
-                            contactAdapter.reloadContacts(it)
-                        }
-                    }
+                searchJob?.cancel()
+                searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                    delay(250.milliseconds)
+                    searchQuery = s?.toString().orEmpty()
+                    applyFilter()
                 }
             }
+
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
+    }
 
+    private fun applyFilter() {
+        val query = searchQuery
+        val filtered = if (query.isBlank()) {
+            allContacts
+        } else {
+            allContacts.filter {
+                it.contact_name.contains(query, ignoreCase = true) ||
+                    it.contact_number.contains(query)
+            }
+        }
+        contactAdapter.submitList(filtered)
     }
 
     override fun onContactClick(contact: Contact?, position: Int) {
@@ -122,18 +138,23 @@ class ContactsFragment : BaseFragment(), ContactEventListener {
                 addContactBottomSheetBinding.contactNumberLayout.error =
                     getString(R.string.is_necessary)
                 toast(getString(R.string.fill_necessary_field))
-            } else if (contactViewModel.allContactsLiveData.value?.any { it.contact_number == contact_number && it.contact_id != contact?.contact_id } == true) {
+            } else if (allContacts.any {
+                    it.contact_number == contact_number && it.contact_id != contact?.contact_id
+                }) {
                 addContactBottomSheetBinding.contactNumberLayout.error =
                     getString(R.string.duplicate_number_error)
                 toast(getString(R.string.duplicate_number_error))
             } else {
                 if (contact == null) {
-                    val newContact = Contact(contact_name, contact_number)
-                    onContactAdd(newContact, 0)
+                    onContactAdd(Contact(contact_name, contact_number), 0)
                 } else {
-                    contact.contact_name = contact_name
-                    contact.contact_number = contact_number
-                    onContactEdit(contact, position)
+                    onContactEdit(
+                        contact.copy(
+                            contact_name = contact_name,
+                            contact_number = contact_number
+                        ),
+                        position
+                    )
                 }
                 bottomSheetDialog.dismiss()
             }
@@ -157,31 +178,16 @@ class ContactsFragment : BaseFragment(), ContactEventListener {
     }
 
     override fun onContactDelete(contact: Contact, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            contactAdapter.removeContact(position)
-            contactViewModel.deleteContact(contact)
-        }
+        contactViewModel.deleteContact(contact)
     }
 
     override fun onContactEdit(contact: Contact, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            contactAdapter.removeContact(position)
-            delay(500.milliseconds)
-            contactAdapter.addContact(contact, position)
-            if (position == 0) binding.contactRecyclerview.scrollToPosition(0)
-            contactViewModel.updateContact(contact)
-        }
+        contactViewModel.updateContact(contact)
     }
 
     override fun onContactAdd(contact: Contact, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            contactAdapter.addContact(contact, position)
-            binding.contactRecyclerview.scrollToPosition(0)
-            contactViewModel.addContact(contact)
-        }
+        contactViewModel.addContact(contact)
+        binding.contactRecyclerview.post { binding.contactRecyclerview.scrollToPosition(0) }
     }
 
 }

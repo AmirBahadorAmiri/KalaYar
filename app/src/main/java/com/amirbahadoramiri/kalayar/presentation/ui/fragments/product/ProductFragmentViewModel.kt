@@ -11,36 +11,37 @@ import kotlinx.coroutines.launch
 
 class ProductFragmentViewModel(application: Application) : AndroidViewModel(application) {
 
-    val repository = ProductRepository(RoomProductDataSource(application))
-    val getAllProductLiveData = MutableLiveData<MutableList<Product>>()
+    private val repository = ProductRepository(RoomProductDataSource(application))
+
+    /**
+     * The list is loaded on the IO dispatcher and pushed once per change. Only the
+     * current, filtered screen data is kept in memory instead of a second copy of
+     * the table plus a live query observer.
+     */
+    val allProductsLiveData = MutableLiveData<List<Product>>()
+
+    fun refresh() {
+        viewModelScope.launch { allProductsLiveData.value = repository.getAllProducts() }
+    }
 
     fun addProduct(product: Product) {
         viewModelScope.launch {
-            repository.addProduct(product).let {
-                product.product_id = it
-                getAllProductLiveData.value?.add(product)
-            }
-        }
-    }
-
-    fun getAllProduct() {
-        viewModelScope.launch {
-            repository.getAllProducts().let {
-                getAllProductLiveData.postValue(it.toMutableList().asReversed())
-            }
+            repository.addProduct(product)
+            allProductsLiveData.value = repository.getAllProducts()
         }
     }
 
     fun removeProduct(product: Product) {
         viewModelScope.launch {
             repository.deleteProduct(product)
-            getAllProductLiveData.value?.remove(product)
+            allProductsLiveData.value = repository.getAllProducts()
         }
     }
 
     fun updateProduct(product: Product) {
         viewModelScope.launch {
             repository.updateProduct(product)
+            allProductsLiveData.value = repository.getAllProducts()
         }
     }
 

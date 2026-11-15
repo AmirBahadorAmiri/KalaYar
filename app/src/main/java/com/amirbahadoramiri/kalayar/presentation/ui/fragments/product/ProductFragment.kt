@@ -28,17 +28,24 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class ProductFragment : BaseFragment(), ProductEventListener {
 
-    lateinit var binding: ProductFragmentBinding
+    private var _binding: ProductFragmentBinding? = null
+    private val binding get() = _binding!!
+
     private lateinit var productFragmentViewModel: ProductFragmentViewModel
     private val productAdapter = ProductAdapter(this)
-    private var ASC = true
+
+    private var allProducts: List<Product> = emptyList()
+    private var searchQuery: String = ""
+    private var searchJob: Job? = null
+    private var sortMode = SortMode.NONE
+    private var ascending = true
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        binding = ProductFragmentBinding.inflate(inflater)
+        _binding = ProductFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -47,11 +54,26 @@ class ProductFragment : BaseFragment(), ProductEventListener {
         setup()
     }
 
-    private fun setup() {
+    override fun onResume() {
+        super.onResume()
+        // Reload on every return so changes made on other screens (or a database
+        // import) show up without keeping a live query observer alive.
+        productFragmentViewModel.refresh()
+    }
 
+    override fun onDestroyView() {
+        searchJob?.cancel()
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun setup() {
         productFragmentViewModel = ViewModelProvider(this)[ProductFragmentViewModel::class]
-        productFragmentViewModel.getAllProductLiveData.observe(viewLifecycleOwner) {
-            productAdapter.reloadProduct(it)
+
+        // Room pushes the new list after every insert/update/delete.
+        productFragmentViewModel.allProductsLiveData.observe(viewLifecycleOwner) { products ->
+            allProducts = products
+            applyFilterAndSort()
         }
 
         customOnBackPressed()
@@ -59,6 +81,7 @@ class ProductFragment : BaseFragment(), ProductEventListener {
         binding.productRecyclerview.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = productAdapter
+            setHasFixedSize(true)
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     when {
@@ -68,28 +91,14 @@ class ProductFragment : BaseFragment(), ProductEventListener {
                 }
             })
         }
-        productFragmentViewModel.getAllProduct()
 
         binding.productSearch.addTextChangedListener(object : TextWatcher {
-            var job: Job = Job()
             override fun afterTextChanged(s: Editable?) {
-                if (job.isActive) {
-                    job.cancel()
-                }
-                job = lifecycleScope.launch {
-                    delay(500.milliseconds)
-                    val product_name = binding.productSearch.text.toString()
-                    if (product_name.isEmpty()) {
-                        productFragmentViewModel.getAllProductLiveData.value?.let {
-                            productAdapter.reloadProduct(it)
-                        }
-                    } else {
-                        productFragmentViewModel.getAllProductLiveData.value?.filter {
-                            if (it.product_name.contains(product_name)) true else false
-                        }?.let {
-                            productAdapter.reloadProduct(it)
-                        }
-                    }
+                searchJob?.cancel()
+                searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                    delay(250.milliseconds)
+                    searchQuery = s?.toString().orEmpty()
+                    applyFilterAndSort()
                 }
             }
 
@@ -98,21 +107,15 @@ class ProductFragment : BaseFragment(), ProductEventListener {
         })
 
         binding.productRecyclerviewTitleName.setOnClickListener {
-            productFragmentViewModel.getAllProductLiveData.value?.filter {
-                if (it.product_name.contains(binding.productSearch.text.toString())) true else false
-            }?.let {
-                productAdapter.reloadProduct(if (ASC) it.sortedBy { it.product_name } else it.sortedByDescending { it.product_name })
-            }
-            ASC = !ASC
+            sortMode = SortMode.NAME
+            ascending = !ascending
+            applyFilterAndSort()
         }
 
         binding.productRecyclerviewTitlePrice.setOnClickListener {
-            productFragmentViewModel.getAllProductLiveData.value?.filter {
-                if (it.product_name.contains(binding.productSearch.text.toString())) true else false
-            }?.let {
-                productAdapter.reloadProduct(if (ASC) it.sortedBy { it.product_price } else it.sortedByDescending { it.product_price })
-            }
-            ASC = !ASC
+            sortMode = SortMode.PRICE
+            ascending = !ascending
+            applyFilterAndSort()
         }
 
         binding.backBtn.setOnClickListener {
@@ -122,7 +125,30 @@ class ProductFragment : BaseFragment(), ProductEventListener {
         binding.addProduct.setOnClickListener {
             onShowProduct(null, 0)
         }
+    }
 
+    private fun applyFilterAndSort() {
+        val query = searchQuery
+        val filtered = if (query.isBlank()) {
+            allProducts
+        } else {
+            allProducts.filter { it.product_name.contains(query, ignoreCase = true) }
+        }
+
+        val sorted = when (sortMode) {
+            SortMode.NAME -> if (ascending) {
+                filtered.sortedBy { it.product_name }
+            } else {
+                filtered.sortedByDescending { it.product_name }
+            }
+            SortMode.PRICE -> if (ascending) {
+                filtered.sortedBy { it.product_price }
+            } else {
+                filtered.sortedByDescending { it.product_price }
+            }
+            SortMode.NONE -> filtered
+        }
+        productAdapter.submitList(sorted)
     }
 
     private fun customOnBackPressed() {
@@ -131,7 +157,7 @@ class ProductFragment : BaseFragment(), ProductEventListener {
                 popBackStack()
             }
         }
-        requireActivity().onBackPressedDispatcher.addCallback(this, backPressedCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
     }
 
     override fun onShowProduct(product: Product?, position: Int) {
@@ -190,12 +216,18 @@ class ProductFragment : BaseFragment(), ProductEventListener {
                     )
                     onAddProduct(newProduct, 0)
                 } else {
-                    product.product_name = product_name
-                    product.product_unit = product_unit
-                    product.product_price = product_price.replace(",", "").toLong()
-                    product.product_purchase_price = product_purchase_price.replace(",", "").toLong()
-                    product.product_count = product_count.replace(",", "").toLong()
-                    onUpdateProduct(product, position)
+                    // Work on a copy so DiffUtil can detect the change and rebind
+                    // only this row instead of mutating an object already in the list.
+                    onUpdateProduct(
+                        product.copy(
+                            product_name = product_name,
+                            product_unit = product_unit,
+                            product_price = product_price.replace(",", "").toLong(),
+                            product_purchase_price = product_purchase_price.replace(",", "").toLong(),
+                            product_count = product_count.replace(",", "").toLong()
+                        ),
+                        position
+                    )
                 }
                 bottomSheetDialog.dismiss()
             }
@@ -204,34 +236,19 @@ class ProductFragment : BaseFragment(), ProductEventListener {
     }
 
     override fun onRemoveProduct(product: Product, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            productAdapter.removeProduct(position)
-            productFragmentViewModel.removeProduct(product)
-        }
+        productFragmentViewModel.removeProduct(product)
     }
 
     override fun onUpdateProduct(product: Product, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            productAdapter.removeProduct(position)
-            delay(500.milliseconds)
-            productAdapter.addProduct(product, position)
-            if (position == 0) binding.productRecyclerview.scrollToPosition(0)
-            productFragmentViewModel.updateProduct(product)
-        }
+        productFragmentViewModel.updateProduct(product)
     }
 
     override fun onAddProduct(product: Product, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            productAdapter.addProduct(product, position)
-            binding.productRecyclerview.scrollToPosition(0)
-            productFragmentViewModel.addProduct(product)
-        }
+        productFragmentViewModel.addProduct(product)
+        binding.productRecyclerview.post { binding.productRecyclerview.scrollToPosition(0) }
     }
 
-    fun textChangeListener(editText: EditText, maxLength: Int): TextWatcher {
+    private fun textChangeListener(editText: EditText, maxLength: Int): TextWatcher {
         return object : TextWatcher {
 
             var isProgrammaticChange = false
@@ -251,4 +268,5 @@ class ProductFragment : BaseFragment(), ProductEventListener {
         }
     }
 
+    private enum class SortMode { NONE, NAME, PRICE }
 }

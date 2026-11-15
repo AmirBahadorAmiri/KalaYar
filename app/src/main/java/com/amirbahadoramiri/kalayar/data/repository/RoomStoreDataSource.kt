@@ -7,7 +7,10 @@ import com.amirbahadoramiri.kalayar.domain.repository.store.StoreDataSource
 
 class RoomStoreDataSource(context: Context): StoreDataSource {
 
-    val publicDao = PublicDatabase.getPublicDatabase(context).getPublicDAO()
+    private val appContext = context.applicationContext
+
+    private val publicDao
+        get() = PublicDatabase.getPublicDatabase(appContext).getPublicDAO()
 
     override suspend fun addStore(store: Store) = publicDao.addStore(store)
 

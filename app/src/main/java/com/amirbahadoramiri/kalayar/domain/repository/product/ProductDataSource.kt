@@ -1,5 +1,6 @@
 package com.amirbahadoramiri.kalayar.domain.repository.product
 
+import com.amirbahadoramiri.kalayar.data.db.InventorySummary
 import com.amirbahadoramiri.kalayar.domain.models.Product
 
 interface ProductDataSource {
@@ -10,5 +11,7 @@ interface ProductDataSource {
     suspend fun deleteProduct(product: Product)
     suspend fun updateProduct(product: Product)
     suspend fun updateProducts(products: List<Product>)
+    suspend fun getInventorySummary(): InventorySummary
+    suspend fun getHighestStockValueProduct(): String?
 
 }

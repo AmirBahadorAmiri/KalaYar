@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isVisible
-import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -25,20 +24,27 @@ import com.amirbahadoramiri.kalayar.tools.PDFUtils
 import com.amirbahadoramiri.kalayar.tools.number_utils.NumberUtils
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 class TransactionsFragment : BaseFragment(), TransactionEventListener {
 
-    lateinit var binding: TransactionFragmentBinding
-    lateinit var transactionViewModel: TransactionViewModel
-    val transactionsAdapter = TransactionsAdapter(this)
+    private var _binding: TransactionFragmentBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var transactionViewModel: TransactionViewModel
+    private val transactionsAdapter = TransactionsAdapter(this)
+
+    private var allTransactions: List<Transaction> = emptyList()
+    private var searchQuery: String = ""
+    private var searchJob: Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        binding = TransactionFragmentBinding.inflate(inflater)
+        _binding = TransactionFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -47,12 +53,25 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
         setup()
     }
 
-    private fun setup() {
+    override fun onResume() {
+        super.onResume()
+        transactionViewModel.refresh()
+    }
 
+    override fun onDestroyView() {
+        searchJob?.cancel()
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun setup() {
         transactionViewModel = ViewModelProvider(this)[TransactionViewModel::class]
-        transactionViewModel.getAllTransactionLiveData.observe(viewLifecycleOwner) {
-            transactionsAdapter.reloadTransactions(it)
+
+        transactionViewModel.allTransactionsLiveData.observe(viewLifecycleOwner) { transactions ->
+            allTransactions = transactions
+            applyFilter()
         }
+
         customOnBackPressed()
 
         binding.backBtn.setOnClickListener {
@@ -62,6 +81,7 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
         binding.transactionRecyclerview.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = transactionsAdapter
+            setHasFixedSize(true)
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     when {
@@ -72,45 +92,23 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
             })
         }
 
-        if (transactionViewModel.getAllTransactionLiveData.value == null) {
-            transactionViewModel.getAllTransactions()
-        }
-
-        findNavController().currentBackStackEntry?.savedStateHandle?.getLiveData<Transaction>("new_transaction")
+        findNavController().currentBackStackEntry?.savedStateHandle
+            ?.getLiveData<Transaction>("new_transaction")
             ?.observe(viewLifecycleOwner) { transaction ->
                 transaction?.let {
                     onAddTransaction(it, 0)
-                    findNavController().currentBackStackEntry?.savedStateHandle?.remove<Transaction>("new_transaction")
+                    findNavController().currentBackStackEntry?.savedStateHandle
+                        ?.remove<Transaction>("new_transaction")
                 }
             }
 
         binding.transactionSearch.addTextChangedListener(object : TextWatcher {
-            var job: Job = Job()
-            private var lastText = ""
-
             override fun afterTextChanged(s: Editable?) {
-                val text = s.toString()
-                if (text == lastText) return
-                lastText = text
-
-                if (job.isActive) {
-                    job.cancel()
-                }
-                job = lifecycleScope.launch {
-                    delay(500.milliseconds)
-                    if (text.isEmpty()) {
-                        transactionViewModel.getAllTransactionLiveData.value?.let {
-                            transactionsAdapter.reloadTransactions(it)
-                        }
-                    } else {
-                        transactionViewModel.getAllTransactionLiveData.value?.filter {
-                            it.transaction_title.contains(text) || it.transaction_description.contains(
-                                text
-                            )
-                        }?.let {
-                            transactionsAdapter.reloadTransactions(it)
-                        }
-                    }
+                searchJob?.cancel()
+                searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                    delay(250.milliseconds)
+                    searchQuery = s?.toString().orEmpty()
+                    applyFilter()
                 }
             }
 
@@ -127,6 +125,19 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
         }
     }
 
+    private fun applyFilter() {
+        val query = searchQuery
+        val filtered = if (query.isBlank()) {
+            allTransactions
+        } else {
+            allTransactions.filter {
+                it.transaction_title.contains(query, ignoreCase = true) ||
+                    it.transaction_description.contains(query, ignoreCase = true)
+            }
+        }
+        transactionsAdapter.submitList(filtered)
+    }
+
     private fun customOnBackPressed() {
         val backPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -137,6 +148,8 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
     }
 
     override fun onShowTransaction(transaction: Transaction, position: Int) {
+        val transactionId = transaction.transaction_id ?: return
+
         val bottomSheetDialog = BottomSheetDialog(requireContext())
         val showBinding = TransactionShowSheetBinding.inflate(layoutInflater)
         bottomSheetDialog.setContentView(showBinding.root)
@@ -148,37 +161,24 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
             adapter = itemAdapter
         }
 
-        var currentItems = listOf<TransactionItem>()
+        var currentItems: List<TransactionItem> = emptyList()
         var currentStore: Store? = null
         var currentTotalPrice = 0L
 
-        val itemsObserver = Observer<List<TransactionItem>> { items ->
+        viewLifecycleOwner.lifecycleScope.launch {
+            val itemsDeferred = async { transactionViewModel.getTransactionItems(transactionId) }
+            val storeDeferred = async { transactionViewModel.getStoreOnce() }
+
+            val items = itemsDeferred.await()
+            currentStore = storeDeferred.await()
             currentItems = items
-            itemAdapter.setData(items)
-            var totalPrice = 0L
-            items.forEach { totalPrice += (it.product_price * it.change_amount) }
-            currentTotalPrice = totalPrice
+            currentTotalPrice = items.sumOf { it.product_price * it.change_amount }
+
+            itemAdapter.submitList(items)
+            showBinding.store = currentStore
             showBinding.totalPriceValue.text =
-                "${NumberUtils.numberFormat(totalPrice)} ${getString(R.string.toman)}"
+                "${NumberUtils.numberFormat(currentTotalPrice)} ${getString(R.string.toman)}"
         }
-
-        val storeObserver = Observer<Store?> { store ->
-            currentStore = store
-            showBinding.store = store
-        }
-
-        transactionViewModel.getTransactionItemsLiveData.observe(viewLifecycleOwner, itemsObserver)
-        transactionViewModel.getStoreLiveData.observe(viewLifecycleOwner, storeObserver)
-
-        bottomSheetDialog.setOnDismissListener {
-            transactionViewModel.getTransactionItemsLiveData.removeObserver(itemsObserver)
-            transactionViewModel.getStoreLiveData.removeObserver(storeObserver)
-        }
-
-        transaction.transaction_id?.let {
-            transactionViewModel.getTransactionItems(it)
-        }
-        transactionViewModel.getStore()
 
         showBinding.printBtn.setOnClickListener {
             PDFUtils.generateAndShareTransactionPDF(
@@ -194,50 +194,35 @@ class TransactionsFragment : BaseFragment(), TransactionEventListener {
     }
 
     override fun onRemoveTransaction(transaction: Transaction, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            transactionsAdapter.removeTransaction(position)
-            transactionViewModel.removeTransaction(transaction)
-            transactionViewModel.removeTransactionItems(transaction)
-        }
+        transactionViewModel.removeTransaction(transaction)
     }
 
     override fun onPrintTransaction(transaction: Transaction, position: Int) {
-        transaction.transaction_id?.let { id ->
-            transactionViewModel.getTransactionItems(id)
-            transactionViewModel.getStore()
+        val transactionId = transaction.transaction_id ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val itemsDeferred = async { transactionViewModel.getTransactionItems(transactionId) }
+            val storeDeferred = async { transactionViewModel.getStoreOnce() }
 
-            val itemsObserver = object : Observer<List<TransactionItem>> {
-                override fun onChanged(transactionItems: List<TransactionItem>) {
-                    val storeObserver = object : Observer<Store?> {
-                        override fun onChanged(store: Store?) {
-                            var totalPrice = 0L
-                            transactionItems.forEach { totalPrice += (it.product_price * it.change_amount) }
-                            PDFUtils.generateAndShareTransactionPDF(
-                                requireContext(),
-                                transaction,
-                                transactionItems,
-                                totalPrice,
-                                store
-                            )
-                            transactionViewModel.getStoreLiveData.removeObserver(this)
-                        }
-                    }
-                    transactionViewModel.getStoreLiveData.observe(viewLifecycleOwner, storeObserver)
-                    transactionViewModel.getTransactionItemsLiveData.removeObserver(this)
-                }
-            }
-            transactionViewModel.getTransactionItemsLiveData.observe(viewLifecycleOwner, itemsObserver)
+            val items = itemsDeferred.await()
+            val store = storeDeferred.await()
+            val totalPrice = items.sumOf { it.product_price * it.change_amount }
+
+            PDFUtils.generateAndShareTransactionPDF(
+                requireContext(),
+                transaction,
+                items,
+                totalPrice,
+                store
+            )
         }
     }
 
     override fun onUpdateTransaction(transaction: Transaction, position: Int) {}
+
     override fun onAddTransaction(transaction: Transaction, position: Int) {
-        lifecycleScope.launch {
-            delay(500.milliseconds)
-            transactionsAdapter.addTransaction(transaction, position)
-            binding.transactionRecyclerview.scrollToPosition(position)
-            transactionViewModel.getAllTransactionLiveData.value?.add(position, transaction)
+        // The list already refreshes itself from Room; only scroll to the new row.
+        binding.transactionRecyclerview.post {
+            binding.transactionRecyclerview.scrollToPosition(0)
         }
     }
 

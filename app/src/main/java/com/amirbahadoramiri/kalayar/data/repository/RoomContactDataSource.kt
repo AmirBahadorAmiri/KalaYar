@@ -7,7 +7,10 @@ import com.amirbahadoramiri.kalayar.domain.repository.contact.ContactDataSource
 
 class RoomContactDataSource(context: Context): ContactDataSource {
 
-    val publicDao = PublicDatabase.getPublicDatabase(context).getPublicDAO()
+    private val appContext = context.applicationContext
+
+    private val publicDao
+        get() = PublicDatabase.getPublicDatabase(appContext).getPublicDAO()
 
     override suspend fun addContact(contact: Contact) = publicDao.addContact(contact)
     override suspend fun updateContact(contact: Contact) = publicDao.updateContact(contact)

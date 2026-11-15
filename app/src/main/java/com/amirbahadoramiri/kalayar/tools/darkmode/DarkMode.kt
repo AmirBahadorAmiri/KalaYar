@@ -46,8 +46,14 @@ class DarkMode {
         }
 
         private fun takeScreenshot(activity: Activity) {
+            // Drop the reference to any old screenshot but do not recycle it here:
+            // it may still be shown by a reveal animation that has not finished yet.
+            themeBitmap = null
+
             val view = activity.window.decorView
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            // RGB_565 is enough for a short reveal animation and uses half the RAM
+            // of ARGB_8888 for a full-screen bitmap.
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.RGB_565)
             val canvas = Canvas(bitmap)
             view.draw(canvas)
             themeBitmap = bitmap

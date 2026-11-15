@@ -14,5 +14,16 @@ class TransactionItemRepository(private val transactionItemDataSource: Transacti
     suspend fun getItem(item_id: Long) = transactionItemDataSource.getItem(item_id)
     suspend fun getItems(transaction_id: Long) = transactionItemDataSource.getItems(transaction_id)
     suspend fun getAllItems() = transactionItemDataSource.getAllTransactionItems()
+    suspend fun getSalesSummary(
+        type: Byte,
+        todayStart: Long,
+        oneMonthStart: Long,
+        threeMonthsStart: Long,
+        sixMonthsStart: Long,
+        oneYearStart: Long
+    ) = transactionItemDataSource.getSalesSummary(
+        type, todayStart, oneMonthStart, threeMonthsStart, sixMonthsStart, oneYearStart
+    )
+    suspend fun getProductSales(type: Byte) = transactionItemDataSource.getProductSales(type)
 
 }

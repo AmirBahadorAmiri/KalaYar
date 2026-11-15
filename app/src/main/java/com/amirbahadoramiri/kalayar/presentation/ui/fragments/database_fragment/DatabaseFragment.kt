@@ -22,7 +22,8 @@ import java.io.FileOutputStream
 
 class DatabaseFragment : BaseFragment() {
 
-    lateinit var binding: DatabaseFragmentBinding
+    private var _binding: DatabaseFragmentBinding? = null
+    private val binding get() = _binding!!
 
     private val createDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         uri?.let { backupDatabase(it) }
@@ -35,14 +36,18 @@ class DatabaseFragment : BaseFragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        binding = DatabaseFragmentBinding.inflate(inflater)
+        _binding = DatabaseFragmentBinding.inflate(inflater, container, false)
         return binding.root
     }
-
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setup()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun setup() {
@@ -99,7 +104,8 @@ class DatabaseFragment : BaseFragment() {
                     PublicDatabase.closeDatabase()
 
                     val dbFile = requireContext().getDatabasePath("public.db")
-                    
+                    dbFile.parentFile?.mkdirs()
+
                     requireContext().contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(dbFile).use { output ->
                             input.copyTo(output)
@@ -138,7 +144,7 @@ class DatabaseFragment : BaseFragment() {
                 popBackStack()
             }
         }
-        requireActivity().onBackPressedDispatcher.addCallback(this, backPressedCallback)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
     }
 
 }

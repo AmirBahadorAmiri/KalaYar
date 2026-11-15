@@ -61,6 +61,10 @@ open class BaseActivity : AppCompatActivity() {
                 anim.addListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) {
                         decorView.removeView(background)
+                        background.setImageDrawable(null)
+                        // A full-screen bitmap is several megabytes; release it as
+                        // soon as the transition ends instead of waiting for GC.
+                        if (!bitmap.isRecycled) bitmap.recycle()
                         DarkMode.themeBitmap = null
                         DarkMode.isThemeChanged = false
                     }
